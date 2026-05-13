@@ -1,8 +1,10 @@
-Microsoft Visual Studio Solution File, Format Version 12.00
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.5.2.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InfraApi", "InfraApi\InfraApi.csproj", "{0B6EF4EA-1B3A-BCCF-CF60-AB1894877B4B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InfraApi.Tests", "InfraApi.Tests\InfraApi.Tests.csproj", "{FA0F179E-BEE0-4B83-8238-FF0260A69EFF}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -14,6 +16,10 @@ Global
 		{0B6EF4EA-1B3A-BCCF-CF60-AB1894877B4B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0B6EF4EA-1B3A-BCCF-CF60-AB1894877B4B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0B6EF4EA-1B3A-BCCF-CF60-AB1894877B4B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FA0F179E-BEE0-4B83-8238-FF0260A69EFF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FA0F179E-BEE0-4B83-8238-FF0260A69EFF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FA0F179E-BEE0-4B83-8238-FF0260A69EFF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FA0F179E-BEE0-4B83-8238-FF0260A69EFF}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

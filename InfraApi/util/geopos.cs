@@ -1,3 +1,4 @@
+namespace InfraApi.utils;
 public class DistanceCalculator
 {
     public static double CalculateDistance(double lat1, double lon1, double lat2, double lon2)

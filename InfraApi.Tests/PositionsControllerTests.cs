@@ -1,101 +1,232 @@
 using Xunit;
+using Moq;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using System.Collections.Generic;
+using InfraApi.Controllers;
+using InfraApi.Models;
+using InfraApi.Repositories;
+using InfraApi.utils;
+namespace InfraApi.Tests;
 
 public class PositionsControllerTests
 {
-    // Helper method that creates a controller instance for testing
-    // It also sets up a fake configuration and logger
-    private PositionsController CreateController()
+
+    private static (PositionsController controller, Mock<IPositionRepository> mock) Build()
     {
-        // Fake configuration so the controller can read a connection string
-        var inMemorySettings = new Dictionary<string, string?>
-        {
-            { "ConnectionStrings:DefaultConnection", "Server=localhost\\SQLEXPRESS;Database=InfralabsDB;Trusted_Connection=True;TrustServerCertificate=True;" }
-        };
+        var mock = new Mock<IPositionRepository>();
+        var logger = new Mock<ILogger<PositionsController>>();
+        var controller = new PositionsController(mock.Object, logger.Object);
+        return (controller, mock);
+    }
 
-        // Build configuration from the in-memory dictionary
-        IConfiguration configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(inMemorySettings)
-            .Build();
 
-        // Create a simple logger for the controller
-        ILogger<PositionsController> logger = new LoggerFactory()
-            .CreateLogger<PositionsController>();
 
-        // Return a controller instance with the dependencies
-        return new PositionsController(configuration, logger);
+    [Fact]
+    public async Task GetAll_ReturnsOk_WithAllPositions()
+    {
+        var (controller, mock) = Build();
+
+        mock.Setup(r => r.GetAllAsync())
+            .ReturnsAsync(new List<Position>
+            {
+                new Position { Name = "Athens", Lat = 37.98, Lon = 23.72 },
+                new Position { Name = "London", Lat = 51.50, Lon = -0.12 }
+            });
+
+        var result = await controller.GetAll();
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var positions = Assert.IsAssignableFrom<IReadOnlyList<Position>>(ok.Value);
+        Assert.Equal(2, positions.Count);
     }
 
     [Fact]
-    public async Task PostPositions_EmptyName_ReturnsBadRequest()
+    public async Task GetAll_ReturnsOk_WithEmptyList_WhenNoPositionsExist()
     {
-        // Arrange
-        // Create the controller and a position with an empty name
-        var controller = CreateController();
+        var (controller, mock) = Build();
 
-        var position = new Position
-        {
-            Name = "",
-            Lat = 37.98,
-            Lon = 23.72
-        };
+        
+        mock.Setup(r => r.GetAllAsync())
+            .ReturnsAsync(new List<Position>());
 
-        // Act
-        // Call the method we want to test
-        IActionResult result = await controller.PostPositions(position);
+        var result = await controller.GetAll();
 
-        // Assert
-        // We expect a BadRequest response
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal("Invalid input data", badRequest.Value);
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var positions = Assert.IsAssignableFrom<IReadOnlyList<Position>>(ok.Value);
+        Assert.Empty(positions);
     }
 
     [Fact]
-    public async Task PostPositions_NullName_ReturnsBadRequest()
+    public async Task GetAll_Returns500_WhenRepositoryThrows()
     {
-        // Arrange
-        // Create controller and position with null name
-        var controller =  CreateController();
+        var (controller, mock) = Build();
 
-        var position = new Position
-        {
-            Name = null,
-            Lat = 37.98,
-            Lon = 23.72
-        };
+        mock.Setup(r => r.GetAllAsync())
+            .ThrowsAsync(new Exception("Connection lost"));
 
-        // Act
-        IActionResult result = await controller.PostPositions(position);
+        var result = await controller.GetAll();
 
-        // Assert
-        // Should return BadRequest because name is null
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal("Invalid input data", badRequest.Value);
+        var status = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(500, status.StatusCode);
+    }
+
+
+
+    [Theory]
+    [InlineData("")]       // empty string
+    [InlineData("   ")]    // whitespace only
+    [InlineData(null)]     // null
+    public async Task Create_ReturnsBadRequest_WhenNameIsInvalid(string? name)
+    {
+        var (controller, mock) = Build();
+
+        var result = await controller.Create(new Position { Name = name, Lat = 37.98, Lon = 23.72 });
+
+        Assert.IsType<BadRequestObjectResult>(result.Result);
+
+
+        mock.Verify(r => r.InsertAsync(It.IsAny<Position>()), Times.Never);
+    }
+
+
+    // lat: valid range -90 to 90. lon: valid range -180 to 180.
+    [Theory]
+    [InlineData(95, 23.72)]   // lat  high
+    [InlineData(-95, 23.72)]   // lat  low
+    [InlineData(37.98, 200)]     // lon  high
+    [InlineData(37.98, -200)]    // lon low
+    public async Task Create_ReturnsBadRequest_WhenCoordinatesAreOutOfRange(double lat, double lon)
+    {
+        var (controller, mock) = Build();
+
+        var result = await controller.Create(new Position { Name = "Athens", Lat = lat, Lon = lon });
+
+        Assert.IsType<BadRequestObjectResult>(result.Result);
+        mock.Verify(r => r.InsertAsync(It.IsAny<Position>()), Times.Never);
     }
 
     [Fact]
-    public async Task PostPositions_WhitespaceName_ReturnsBadRequest()
+    public async Task Create_ReturnsConflict_WhenNameAlreadyExists()
     {
-        // Arrange
-        // Create controller and position with only spaces as name
-        var controller = CreateController();
+        var (controller, mock) = Build();
 
-        var position = new Position
-        {
-            Name = "   ",
-            Lat = 37.98,
-            Lon = 23.72
-        };
+        mock.Setup(r => r.InsertAsync(It.IsAny<Position>()))
+            .ReturnsAsync(InsertResult.DuplicateKey);
 
-        // Act
-        IActionResult result = await controller.PostPositions(position);
+        var result = await controller.Create(new Position { Name = "Athens", Lat = 37.98, Lon = 23.72 });
 
-        // Assert
-        // Should return BadRequest because whitespace is not a valid name
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal("Invalid input data", badRequest.Value);
+        Assert.IsType<ConflictObjectResult>(result.Result);
+    }
+
+    [Fact]
+    public async Task Create_ReturnsCreated_WhenPositionIsValid()
+    {
+        var (controller, mock) = Build();
+
+        mock.Setup(r => r.InsertAsync(It.IsAny<Position>()))
+            .ReturnsAsync(InsertResult.Success);
+
+        var result = await controller.Create(new Position { Name = "Athens", Lat = 37.98, Lon = 23.72 });
+
+        Assert.IsType<CreatedResult>(result.Result);
+    }
+
+    [Fact]
+    public async Task Create_Returns500_WhenRepositoryThrows()
+    {
+        var (controller, mock) = Build();
+
+        mock.Setup(r => r.InsertAsync(It.IsAny<Position>()))
+            .ThrowsAsync(new Exception("Unexpected DB error"));
+
+        var result = await controller.Create(new Position { Name = "Athens", Lat = 37.98, Lon = 23.72 });
+
+        var status = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(500, status.StatusCode);
+    }
+
+
+
+    [Fact]
+    public async Task GetDistances_ReturnsNotFound_WhenOriginDoesNotExist()
+    {
+        var (controller, mock) = Build();
+
+        
+        mock.Setup(r => r.GetByNameAsync("Athens"))
+            .ReturnsAsync((Position?)null);
+
+        var result = await controller.GetDistances("Athens");
+
+        Assert.IsType<NotFoundResult>(result.Result);
+
+        mock.Verify(r => r.GetAllAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetDistances_ReturnsOk_WithCorrectDistances_ForRealCoordinates()
+    {
+        var (controller, mock) = Build();
+
+        var athens = new Position { Name = "Athens", Lat = 37.98, Lon = 23.72 };
+        var london = new Position { Name = "London", Lat = 51.50, Lon = -0.12 };
+        var berlin = new Position { Name = "Berlin", Lat = 52.52, Lon = 13.40 };
+
+        mock.Setup(r => r.GetByNameAsync("Athens")).ReturnsAsync(athens);
+
+        
+        mock.Setup(r => r.GetAllAsync())
+            .ReturnsAsync(new List<Position> { athens, london, berlin });
+
+        var result = await controller.GetDistances("Athens");
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var distances = Assert.IsAssignableFrom<IEnumerable<Distance>>(ok.Value).ToList();
+
+        
+        Assert.DoesNotContain(distances, d => d.Name == "Athens");
+        Assert.Equal(2, distances.Count);
+
+       
+        var toLondon = distances.Single(d => d.Name == "London");
+        Assert.InRange(toLondon.Distancekm, 2380, 2410);
+
+        // Athens → Berlin ≈ 1803 km.
+        var toBerlin = distances.Single(d => d.Name == "Berlin");
+        Assert.InRange(toBerlin.Distancekm, 1788, 1818);
+    }
+
+    [Fact]
+    public async Task GetDistances_ReturnsOk_WithEmptyList_WhenNoOtherPositionsExist()
+    {
+        var (controller, mock) = Build();
+
+        var athens = new Position { Name = "Athens", Lat = 37.98, Lon = 23.72 };
+
+        mock.Setup(r => r.GetByNameAsync("Athens")).ReturnsAsync(athens);
+
+        
+        mock.Setup(r => r.GetAllAsync())
+            .ReturnsAsync(new List<Position> { athens });
+
+        var result = await controller.GetDistances("Athens");
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var distances = Assert.IsAssignableFrom<IEnumerable<Distance>>(ok.Value).ToList();
+        Assert.Empty(distances);
+    }
+
+    [Fact]
+    public async Task GetDistances_Returns500_WhenRepositoryThrows()
+    {
+        var (controller, mock) = Build();
+
+        mock.Setup(r => r.GetByNameAsync(It.IsAny<string>()))
+            .ThrowsAsync(new Exception("DB error"));
+
+        var result = await controller.GetDistances("Athens");
+
+        var status = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(500, status.StatusCode);
     }
 }

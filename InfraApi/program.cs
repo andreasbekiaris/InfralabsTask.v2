@@ -1,7 +1,5 @@
-using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
+using InfraApi.Options;
+using InfraApi.Repositories;
 
 // Create the builder that sets up the web application
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +18,9 @@ builder.Services.AddOptions<ConnectionStringOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 // Build the application
+builder.Services.AddScoped<IPositionRepository, SqlPositionRepository>();
+builder.Services.AddScoped<IRouteRepository, SqlRouteRepository>();
+builder.Services.AddScoped<IShipmentRepository, SqlShipmentRepository>();
 var app = builder.Build();
 
 // Enable Swagger middleware

@@ -1,390 +1,228 @@
-# Position Tracking API
+# Shipment Route Tracking API
 
-A simple **ASP.NET Core Web API** for storing geographic positions in **SQL Server** and calculating the distance between one position and all the others using the **Haversine formula**.
-
-This project was developed as a solution for the Infralabs position-tracking challenge. The task required the implementation of a RESTful Web API that interacts with a SQL Server database using raw SQL, while also demonstrating proper input validation, error handling, logging, and unit testing.
+A .NET 8 Web API built on top of the v1 Position Tracking task. It manages geographic positions, planned routes between them, and shipments travelling those routes — using SQL Server with raw SQL (no Entity Framework), the repository pattern, `async/await` end-to-end, and an atomic database-level state machine for shipment status transitions.
 
 ---
 
-## Features
+## Stack
 
-- **GET `/api/positions`**  
-  Returns all saved positions ordered alphabetically by name.
-
-- **POST `/api/positions`**  
-  Validates and inserts a new position into the database using **raw SQL**.
-
-- **GET `/api/positions/{name}/distance`**  
-  Finds the selected position and calculates its distance from every other stored position.
-
-- **Input validation** for:
-  - null or empty names
-  - whitespace-only names
-  - invalid latitude and longitude ranges
-  - duplicate position names
-
-- **Error handling** for:
-  - database failures
-  - invalid input
-  - duplicate insertion attempts
-
-- **Logging** using built-in .NET logging for:
-  - successful retrievals
-  - successful inserts
-  - successful distance calculations
-  - runtime/database errors
-
-- **Unit tests** with **xUnit** for:
-  - Haversine calculation
-  - validation logic
-  - database failure handling
+- **.NET 8 Web API** (ASP.NET Core)
+- **SQL Server** via `Microsoft.Data.SqlClient` (raw SQL, parameterized)
+- **xUnit + Moq** for unit testing
+- **Swagger** (development environment only)
 
 ---
 
-## Technologies Used
+## Domain
 
-- **.NET 8 Web API**
-- **ASP.NET Core MVC**
-- **SQL Server**
-- **Raw SQL with `Microsoft.Data.SqlClient`**
-- **xUnit** for testing
-- **Built-in .NET logging**
-
----
-
-## Project Structure
-
-```text
-.
-├── PositionsController.cs       # Main API controller
-├── Position.cs                  # Position and Distance models
-├── geopos.cs                    # Haversine distance helper
-├── PositionsControllerTests.cs  # Validation tests
-├── ErrorHandlingTests.cs        # Error handling tests
-├── geohelptests.cs              # Distance formula test
-└── README.md
+```
+positions  →  routes  →  shipments
+ (anchor)    (origin+dest)   (lifecycle: pending → in_transit → delivered | cancelled)
 ```
 
-The controller reads the database connection string from configuration, uses parameterized SQL queries, and logs important events such as successful operations and errors fileciteturn0file0. The model contains a nullable `Name` plus `Lat` and `Lon`, and also defines the `Distance` response object with `Name` and `Distance_km` fileciteturn0file5. The distance calculation is implemented in a separate `DistanceCalculator` class using the Haversine formula fileciteturn0file6.
+Three tables, two foreign-key relationships, one status machine. Distance between positions is computed with the **Haversine formula** at query time — it is not stored on the row.
+
+---
+
+## Endpoints
+
+### Positions — `/api/positions`
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET`  | `/api/positions` | List all positions, ordered by `pos_name` |
+| `POST` | `/api/positions` | Insert a new position |
+| `GET`  | `/api/positions/{name}/distance` | Distance from `{name}` to every other position |
+
+### Routes — `/api/routes`
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET`  | `/api/routes` | All routes (JOIN with `positions`, includes `distance_km` and `active_shipment_count`) |
+| `GET`  | `/api/routes/{route_name}` | Single route by name |
+| `POST` | `/api/routes` | Create a new route between two existing positions |
+
+### Shipments — `/api/shipments`
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST`  | `/api/shipments` | Create a shipment on an existing route (status starts at `pending`) |
+| `GET`   | `/api/shipments/{tracking_code}` | Single shipment with full route + position info (3-table JOIN) |
+| `PATCH` | `/api/shipments/{tracking_code}/status` | Transition shipment status |
+
+---
+
+## Status Machine
+
+```
+   ┌───────────┐
+   │  pending  │──────────────────┐
+   └─────┬─────┘                  │
+         │                        ▼
+         ▼                  ┌───────────┐
+   ┌───────────┐            │ cancelled │ (terminal)
+   │ in_transit│──────────▶ └───────────┘
+   └─────┬─────┘
+         ▼
+   ┌───────────┐
+   │ delivered │ (terminal)
+   └───────────┘
+```
+
+| From → To | Allowed |
+|---|---|
+| `pending` → `in_transit`, `cancelled` | ✅ |
+| `in_transit` → `delivered`, `cancelled` | ✅ |
+| `delivered` → anything | ❌ (`422`) |
+| `cancelled` → anything | ❌ (`422`) |
+| anything → unknown status | ❌ (`422`) |
+
+---
+
+## HTTP Status Codes
+
+| Code | When |
+|---|---|
+| `200 OK` | Successful `GET` and `PATCH` |
+| `201 Created` | Successful `POST` |
+| `400 Bad Request` | Validation failure (null/empty fields, lat/lon out of range, same origin/dest) |
+| `404 Not Found` | Resource doesn't exist (`GET`/`PATCH` on missing `tracking_code` or `route_name`) |
+| `409 Conflict` | Duplicate unique value (route name, tracking code, position name) |
+| `422 Unprocessable Entity` | Semantically invalid (unknown status, illegal transition, FK reference not found) |
+| `500 Internal Server Error` | Unhandled DB or runtime exception |
+
+---
+
+## Architecture Decisions
+
+**Repository pattern.** All SQL lives in `Repositories/` behind three interfaces (`IPositionRepository`, `IRouteRepository`, `IShipmentRepository`). Controllers receive these via constructor injection and contain only validation, HTTP shaping, and logging — no SQL. This is what makes the controller tests runnable without a database: every test under `Tests/` uses Moq against the interface.
+
+**Async/await end-to-end.** Every DB call uses the async variants (`OpenAsync`, `ExecuteReaderAsync`, `ExecuteNonQueryAsync`, `ExecuteScalarAsync`). Every controller action returns `Task<ActionResult<T>>`. No `.Result` or `.Wait()` anywhere in the project.
+
+**Startup validation.** The connection string is bound via `IOptions<ConnectionStringOptions>` with `[Required]` plus `.ValidateDataAnnotations().ValidateOnStart()`. A missing or empty `ConnectionStrings:DefaultConnection` throws at `builder.Build()` — not on the first request. A misconfigured app fails fast and visibly.
+
+**Result enums instead of exceptions for expected failures.** Repositories return `InsertResult` (`Success`, `DuplicateKey`, `ReferenceNotFound`) and `StatusTransitionResult` (`Success`, `NotFound`, `InvalidTransition`). Controllers map these to the correct HTTP status code. Exceptions are reserved for *unexpected* failures (connection lost, schema mismatch, etc.) and become `500`s in the global `try/catch` of each action.
+
+**Atomic status transition.** The `PATCH` endpoint enforces the state machine at the database level, not in application code:
+
+```sql
+UPDATE shipments
+SET    status = @NewStatus, updated_at = GETUTCDATE()
+WHERE  tracking_code = @Code
+  AND  status IN (@From0, @From1, ...);   -- allowed source states only
+```
+
+If `ExecuteNonQueryAsync` returns `0` rows, a follow-up `SELECT COUNT(*)` disambiguates between "tracking code not found" (`404`) and "shipment exists but transition is illegal" (`422`). Two concurrent `PATCH` requests cannot both succeed — the second matches `0` rows because the first has already moved `status` out of the allowed set. No application-level locking is needed.
+
+---
+
+## SQL — Example JOIN
+
+`GET /api/routes` joins three tables and uses a correlated subquery to count active shipments per route:
+
+```sql
+SELECT r.route_id, r.route_name, r.origin_name, r.dest_name, r.created_at,
+       o.pos_lat AS origin_lat, o.pos_lon AS origin_lon,
+       d.pos_lat AS dest_lat,   d.pos_lon AS dest_lon,
+       (SELECT COUNT(*) FROM shipments s
+        WHERE s.status IN ('pending','in_transit')
+          AND s.route_id = r.route_id) AS active_shipment_count
+FROM   routes r
+JOIN   positions o ON o.pos_name = r.origin_name
+JOIN   positions d ON d.pos_name = r.dest_name
+ORDER  BY r.route_name;
+```
+
+The four lat/lon columns are read into the repository and passed to `DistanceCalculator.CalculateDistance(...)` — distance is computed in C#, not stored on the row.
+
+`GET /api/shipments/{tracking_code}` follows the same pattern but joins `shipments → routes → positions (origin) → positions (dest)`. See `SqlShipmentRepository.GetByTrackingCodeAsync`.
 
 ---
 
 ## Database Schema
 
-Use the following SQL Server table:
-
 ```sql
 CREATE TABLE positions (
-    pos_name NVARCHAR(64) PRIMARY KEY UNIQUE NOT NULL,
-    pos_lat FLOAT NOT NULL,
-    pos_lon FLOAT NOT NULL
+    pos_name NVARCHAR(64) PRIMARY KEY NOT NULL,
+    pos_lat  FLOAT        NOT NULL,
+    pos_lon  FLOAT        NOT NULL
+);
+
+CREATE TABLE routes (
+    route_id    INT IDENTITY(1,1) PRIMARY KEY,
+    route_name  NVARCHAR(128) NOT NULL UNIQUE,
+    origin_name NVARCHAR(64)  NOT NULL REFERENCES positions(pos_name),
+    dest_name   NVARCHAR(64)  NOT NULL REFERENCES positions(pos_name),
+    created_at  DATETIME2     NOT NULL DEFAULT GETUTCDATE()
+);
+
+CREATE TABLE shipments (
+    shipment_id   INT IDENTITY(1,1) PRIMARY KEY,
+    tracking_code NVARCHAR(32)  NOT NULL UNIQUE,
+    route_id      INT           NOT NULL REFERENCES routes(route_id),
+    status        NVARCHAR(16)  NOT NULL DEFAULT 'pending',
+                  -- allowed values: pending | in_transit | delivered | cancelled
+    created_at    DATETIME2     NOT NULL DEFAULT GETUTCDATE(),
+    updated_at    DATETIME2     NOT NULL DEFAULT GETUTCDATE()
 );
 ```
 
-This schema matches the task specification fileciteturn0file1.
+---
+
+## Setup
+
+1. **Clone** the repository.
+
+2. **Configure** the connection string in `appsettings.json`:
+
+   ```json
+   {
+     "ConnectionStrings": {
+       "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=InfralabsDB;Trusted_Connection=True;TrustServerCertificate=True;"
+     }
+   }
+   ```
+
+3. **Create the schema** by running the SQL above in your target database.
+
+4. **Restore, run, test:**
+
+   ```bash
+   dotnet restore
+   dotnet run        # Swagger UI on /swagger in Development
+   dotnet test       # all controller + Haversine tests, no DB required
+   ```
 
 ---
 
-## API Endpoints
+## Tests
 
-### **1. Get all positions**
+All controller logic is covered with Moq against the repository interfaces — **no test touches a real database**.
 
-**Request**
+| File | Covers |
+|---|---|
+| `GeoHelperTests.cs` | 7 Haversine cases: same point, real-world distance (Athens→London ≈ 2395 km), antipodes, date-line crossing, pole-to-pole, longitude irrelevance at the pole, symmetry (`A→B == B→A`) |
+| `PositionsControllerTests.cs` | `GET` (data / empty / `500`), `POST` (invalid name / invalid coords / duplicate / success / `500`), `GET distance` (origin not found / real coords / empty / `500`) |
+| `RoutesControllerTests.cs` | `GET` all and by name (found / not found), `POST` (invalid fields, same origin/dest, duplicate, FK not found, success, `500`) |
+| `ShipmentsControllerTests.cs` | `POST` (invalid / duplicate / route not found / success), `GET` (found / not found), `PATCH` (unknown status, shipment missing, invalid transition, correct `from`-list passed to the repo, success) |
 
-```http
-GET /api/positions
-```
-
-**Behavior**
-
-- Opens a SQL connection
-- Reads all rows from the `positions` table
-- Maps each row to a `Position` object
-- Returns the results ordered by `pos_name`
-
-**Success Response**
-
-```json
-[
-  {
-    "name": "Athens",
-    "lat": 37.98,
-    "lon": 23.72
-  },
-  {
-    "name": "Patras",
-    "lat": 38.24,
-    "lon": 21.73
-  }
-]
-```
-
----
-
-### **2. Insert a new position**
-
-**Request**
-
-```http
-POST /api/positions
-Content-Type: application/json
-```
-
-**Body**
-
-```json
-{
-  "name": "Athens",
-  "lat": 37.98,
-  "lon": 23.72
-}
-```
-
-**Validation rules**
-
-- `Name` must not be null, empty, or whitespace
-- `Lat` must be between `-90` and `90`
-- `Lon` must be between `-180` and `180`
-- `Name` must be unique in the database
-
-**Possible responses**
-
-- `200 OK` on success
-- `400 BadRequest` for invalid input
-- `409 Conflict` if the name already exists
-- `500 Internal Server Error` for database/runtime failures
-
-The POST method explicitly checks for null input, invalid names, invalid coordinates, and duplicate names before inserting with parameterized SQL commands fileciteturn0file0.
-
----
-
-### **3. Get distances from one position to all others**
-
-**Request**
-
-```http
-GET /api/positions/{name}/distance
-```
-
-**Example**
-
-```http
-GET /api/positions/Athens/distance
-```
-
-**Behavior**
-
-- Validates the route parameter
-- Reads the coordinates of the requested position
-- Loads all positions from the database
-- Skips the selected position itself
-- Calculates distance in kilometers to every other position
-- Returns a list of `Distance` objects
-
-**Example response**
-
-```json
-[
-  {
-    "name": "Patras",
-    "distance_km": 177.31
-  },
-  {
-    "name": "Thessaloniki",
-    "distance_km": 302.54
-  }
-]
-```
-
-The distance endpoint first searches for the requested position, returns `404 NotFound` if it does not exist, then calculates distances using `DistanceCalculator.CalculateDistance(...)` fileciteturn0file0 fileciteturn0file6.
-
----
-
-## Haversine Formula
-
-The project uses the Haversine formula to calculate the great-circle distance between two latitude/longitude points. The helper implementation is placed in `DistanceCalculator` and returns the distance in kilometers fileciteturn0file6.
-
-```csharp
-public static double CalculateDistance(double lat1, double lon1, double lat2, double lon2)
-{
-    const double EarthRadiusKm = 6371;
-
-    var dLat = (lat2 - lat1) * (Math.PI / 180);
-    var dLon = (lon2 - lon1) * (Math.PI / 180);
-
-    var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
-            Math.Cos(lat1 * (Math.PI / 180)) * Math.Cos(lat2 * (Math.PI / 180)) *
-            Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
-
-    var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
-
-    return EarthRadiusKm * c;
-}
-```
+The `PATCH` test that captures the `IReadOnlyCollection<string>` argument via `Callback` verifies that the controller passes the correct set of allowed source states for each target status — without that test, a regression in the state machine would silently pass.
 
 ---
 
 ## Logging
 
-The controller uses `ILogger<PositionsController>` and records important events such as:
+`ILogger<T>` via constructor injection on every controller:
 
-- number of retrieved positions
-- successful inserts
-- successful distance calculations
-- exceptions during reads, inserts, and calculations
-
-This is visible directly in the controller code through `LogInformation(...)` and `LogError(...)` calls fileciteturn0file0.
+- **Information** — successful insert and status transition (with `tracking_code` or `route_name`)
+- **Warning** — `404` lookups, duplicate-conflict attempts, FK-reference-not-found
+- **Error** — every caught exception with the exception object attached
 
 ---
 
-## Security and Code Quality Notes
+## Bonus Items Not Implemented
 
-### **What is done well**
-
-- Uses **dependency injection** for configuration and logging
-- Reads the connection string from configuration instead of hardcoding it
-- Uses **parameterized SQL queries**, which helps prevent SQL injection
-- Separates distance logic into a helper class
-- Includes tests for important scenarios
-
-### **Possible improvements**
-
-- Use `async/await` with `OpenAsync`, `ExecuteReaderAsync`, and `ExecuteNonQueryAsync`
-- Move database logic into a separate service/repository for cleaner architecture
-- Add more unit tests for valid insertions and edge cases in distance calculations
-- Add integration tests against a test database
-- Add Docker support if required by the bonus section
-- Confirm Swagger/OpenAPI is enabled in `Program.cs` for API documentation, since that setup is not shown in the uploaded files
-
----
-
-## Setup Instructions
-
-### **1. Clone the repository**
-
-```bash
-git clone <your-repository-url>
-cd <your-project-folder>
-```
-
-### **2. Configure the connection string**
-
-Add your SQL Server connection string to `appsettings.json`:
-
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=InfralabsDB;Trusted_Connection=True;TrustServerCertificate=True;"
-  }
-}
-```
-
-The controller expects a connection string named `DefaultConnection` and throws an exception if it is missing fileciteturn0file0.
-
-### **3. Create the database table**
-
-Run this SQL script in SQL Server:
-
-```sql
-CREATE TABLE positions (
-    pos_name NVARCHAR(64) PRIMARY KEY UNIQUE NOT NULL,
-    pos_lat FLOAT NOT NULL,
-    pos_lon FLOAT NOT NULL
-);
-```
-
-### **4. Restore dependencies**
-
-```bash
-dotnet restore
-```
-
-### **5. Run the API**
-
-```bash
-dotnet run
-```
-
-### **6. Run the tests**
-
-```bash
-dotnet test
-```
-
----
-
-## Unit Tests
-
-The uploaded tests currently cover the following areas:
-
-### **Validation tests**
-
-`PositionsControllerTests.cs` checks that invalid names return `BadRequest`, including:
-
-- empty string
-- null
-- whitespace-only string
-
-These tests validate the controller's input checks for POST requests fileciteturn0file4.
-
-### **Error handling tests**
-
-`ErrorHandlingTests.cs` creates a controller with an invalid SQL Server connection string and verifies that the API returns `500 Internal Server Error` for:
-
-- `GetPositions()`
-- `PostPositions(...)`
-- `Getposdistance(...)`
-
-This confirms that exceptions are caught and translated into consistent error responses fileciteturn0file2.
-
-### **Haversine test**
-
-`GeoHelperTests` verifies that the distance between the same point and itself is zero, which is a basic but important correctness test for the formula fileciteturn0file3.
-
----
-
-## Example Workflow
-
-### Insert a position
-
-```http
-POST /api/positions
-```
-
-```json
-{
-  "name": "Athens",
-  "lat": 37.9838,
-  "lon": 23.7275
-}
-```
-
-### Insert another position
-
-```http
-POST /api/positions
-```
-
-```json
-{
-  "name": "Patras",
-  "lat": 38.2466,
-  "lon": 21.7346
-}
-```
-
-### Get all positions
-
-```http
-GET /api/positions
-```
-
-### Calculate distances from Athens
-
-```http
-GET /api/positions/Athens/distance
-```
-
-
-
-
+- Docker / `docker-compose` with a SQL Server service
+- Pagination on `GET /api/routes` (`?page=`, `?pageSize=`, `X-Total-Count` header)
+- `GET /api/shipments?status=...` filter
+- Integration tests against a real SQL Server (e.g. via TestContainers)

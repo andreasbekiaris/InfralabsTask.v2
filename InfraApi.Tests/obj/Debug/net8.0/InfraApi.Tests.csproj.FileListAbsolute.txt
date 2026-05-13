@@ -1,9 +1,4 @@
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\CoverletSourceRootsMapping_InfraApi.Tests
-C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.csproj.AssemblyReference.cache
-C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.GeneratedMSBuildEditorConfig.editorconfig
-C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.AssemblyInfoInputs.cache
-C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.AssemblyInfo.cs
-C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.csproj.CoreCompileInputs.cache
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\testhost.dll
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\InfraApi.deps.json
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\InfraApi.runtimeconfig.json
@@ -20,6 +15,7 @@ C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\InfraApi.Tests.dll
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\InfraApi.Tests.pdb
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\Azure.Core.dll
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\Azure.Identity.dll
+C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\Castle.Core.dll
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\Microsoft.AspNetCore.OpenApi.dll
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\Microsoft.Bcl.AsyncInterfaces.dll
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\Microsoft.VisualStudio.CodeCoverage.Shim.dll
@@ -45,6 +41,7 @@ C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\Microsoft.TestPlatf
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\Microsoft.TestPlatform.CrossPlatEngine.dll
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\Microsoft.TestPlatform.Utilities.dll
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\Microsoft.VisualStudio.TestPlatform.Common.dll
+C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\Moq.dll
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\Newtonsoft.Json.dll
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\NuGet.Frameworks.dll
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\Swashbuckle.AspNetCore.Swagger.dll
@@ -148,10 +145,15 @@ C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\runtimes\win\lib\ne
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\runtimes\win\lib\net8.0\System.Security.Cryptography.Pkcs.dll
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\InfraApi.dll
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\bin\Debug\net8.0\InfraApi.pdb
+C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.csproj.AssemblyReference.cache
+C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.AssemblyInfoInputs.cache
+C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.AssemblyInfo.cs
+C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.csproj.CoreCompileInputs.cache
+C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.sourcelink.json
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.44C75E39.Up2Date
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.dll
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\refint\InfraApi.Tests.dll
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.pdb
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.genruntimeconfig.cache
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\ref\InfraApi.Tests.dll
-C:\Users\Andre\dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.sourcelink.json
