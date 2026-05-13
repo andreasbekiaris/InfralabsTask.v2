@@ -6,8 +6,8 @@ GO
 
 CREATE TABLE positions (
     Pos_name NVARCHAR(64) PRIMARY KEY NOT NULL,
-    Lat FLOAT NOT NULL,
-    Lon FLOAT NOT NULL
+    pos_lat FLOAT NOT NULL,
+    pos_lon FLOAT NOT NULL
 );
 GO
 CREATE TABLE routes (

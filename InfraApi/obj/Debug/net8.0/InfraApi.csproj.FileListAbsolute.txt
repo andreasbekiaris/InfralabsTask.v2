@@ -76,3 +76,9 @@ C:\Users\Andre\Dropbox\infra\InfraApi\obj\Debug\net8.0\refint\InfraApi.dll
 C:\Users\Andre\Dropbox\infra\InfraApi\obj\Debug\net8.0\InfraApi.pdb
 C:\Users\Andre\Dropbox\infra\InfraApi\obj\Debug\net8.0\InfraApi.genruntimeconfig.cache
 C:\Users\Andre\Dropbox\infra\InfraApi\obj\Debug\net8.0\ref\InfraApi.dll
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\appsettings.Development.json
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\appsettings.json
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\InfraApi.deps.json
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\InfraApi.runtimeconfig.json
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\InfraApi.dll
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\InfraApi.pdb

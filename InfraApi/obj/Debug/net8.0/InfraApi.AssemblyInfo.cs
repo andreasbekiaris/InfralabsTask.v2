@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("InfraApi")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6505ce7e34e6f53ebbd2afb1c8895fc5185143ce")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a95e4a4e1af15430865bb62ab1adcbaa3d6ae2bf")]
 [assembly: System.Reflection.AssemblyProductAttribute("InfraApi")]
 [assembly: System.Reflection.AssemblyTitleAttribute("InfraApi")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

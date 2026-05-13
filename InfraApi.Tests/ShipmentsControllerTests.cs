@@ -129,7 +129,7 @@ public class ShipmentsControllerTests
         mock.Setup(r => r.UpdateStatusAsync("SHP-001", It.IsAny<IReadOnlyCollection<string>>(), "in_transit"))
             .ReturnsAsync(StatusTransitionResult.InvalidTransition);
 
-        var result = await c.UpdateStatus("SHP-001", new StatusUpdateRequest { Status = "in_transit" });
+        var result = await ctrl.UpdateStatus("SHP-001", new StatusUpdateRequest { Status = "in_transit" });
 
         Assert.IsType<UnprocessableEntityObjectResult>(result.Result);
     }

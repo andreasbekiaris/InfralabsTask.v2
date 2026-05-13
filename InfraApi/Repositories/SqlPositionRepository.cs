@@ -30,8 +30,8 @@ public class SqlPositionRepository : IPositionRepository
 
 
                 Name = reader.GetString(reader.GetOrdinal("pos_name")),
-                Lat = reader.GetDouble(reader.GetOrdinal("lat")),
-                Lon = reader.GetDouble(reader.GetOrdinal("lon"))
+                Lat = reader.GetDouble(reader.GetOrdinal("pos_lat")),
+                Lon = reader.GetDouble(reader.GetOrdinal("pos_lon"))
             });
         }
         return positions;
@@ -41,7 +41,7 @@ public class SqlPositionRepository : IPositionRepository
         await using var conn = new SqlConnection(_connectionString);
         await conn.OpenAsync();
         await using var cmd = new SqlCommand(@"
-   SELECT pos_name, lat, lon
+   SELECT pos_name, pos_lat, pos_lon
 FROM positions
 WHERE pos_name = @Name", conn);
 
@@ -53,8 +53,8 @@ WHERE pos_name = @Name", conn);
         return new Position
         {
             Name = reader.GetString(reader.GetOrdinal("pos_name")),
-            Lat = reader.GetDouble(reader.GetOrdinal("lat")),
-            Lon = reader.GetDouble(reader.GetOrdinal("lon"))
+            Lat = reader.GetDouble(reader.GetOrdinal("pos_lat")),
+            Lon = reader.GetDouble(reader.GetOrdinal("pos_lon"))
         };
 
 
@@ -64,7 +64,7 @@ WHERE pos_name = @Name", conn);
     {
         await using var conn = new SqlConnection(_connectionString);
         await conn.OpenAsync();
-        await using var cmd = new SqlCommand(@"INSERT INTO positions(pos_name,lat,lon) VALUES (@name,@lat,@lon)", conn);
+        await using var cmd = new SqlCommand(@"INSERT INTO positions(pos_name,pos_lat,pos_lon) VALUES (@name,@lat,@lon)", conn);
         cmd.Parameters.Add("@name", SqlDbType.NVarChar, 64).Value = position.Name;
         cmd.Parameters.Add("@lat", SqlDbType.Float).Value = position.Lat;
         cmd.Parameters.Add("@lon", SqlDbType.Float).Value = position.Lon;

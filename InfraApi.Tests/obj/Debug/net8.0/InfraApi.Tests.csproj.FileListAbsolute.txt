@@ -157,3 +157,17 @@ C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\refint\InfraApi.Tes
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.pdb
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\InfraApi.Tests.genruntimeconfig.cache
 C:\Users\Andre\Dropbox\infra\InfraApi.Tests\obj\Debug\net8.0\ref\InfraApi.Tests.dll
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\CoverletSourceRootsMapping_InfraApi.Tests
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\InfraApi.deps.json
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\InfraApi.runtimeconfig.json
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\appsettings.Development.json
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\appsettings.json
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\testhost.dll
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\testhost.exe
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\xunit.runner.visualstudio.dotnetcore.testadapter.dll
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\xunit.runner.reporters.netcoreapp10.dll
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\xunit.runner.utility.netcoreapp10.dll
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\InfraApi.Tests.deps.json
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\InfraApi.Tests.runtimeconfig.json
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\InfraApi.Tests.dll
+C:\Users\Andre\AppData\Local\Temp\infra-build-verify\InfraApi.Tests.pdb
